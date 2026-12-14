@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mortgage payoff dashboard</title>
+<meta name="claude:search" content="An interactive mortgage payoff calculator for a fixed-rate FHA loan. Drag a slider or type an extra monthly principal payment, add lump sums or yearly extras, and see the new payoff date, interest and mortgage insurance saved. Includes balance and cost charts, a scenario comparison table and a yearly amortization schedule, like a prepayment or extra-payment calculator.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Spectral:wght@500;600&display=swap">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0d0e18);--ink:light-dark(#14110f,#ecebf2);--mute:light-dark(#5f6168,#a3a5b3);
+--line:light-dark(#dfe0e5,#2a2c3d);--card:light-dark(#f4f5f8,#161828);--acc:light-dark(#1d2bd8,#8d97ff);
+--s1:light-dark(#257de0,#338ced);--s2:light-dark(#f47230,#e76624);--s3:light-dark(#00b894,#00a888);
+--band:light-dark(#1d2bd8,#161a5c);--bandink:#ffffff}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.scroll{overflow-x:auto}
+h1,h2{font-family:Spectral,Georgia,serif;font-weight:500;line-height:1.08;margin:0}
+h1{font-size:clamp(30px,4.6vw,48px)}
+h2{font-size:clamp(22px,2.6vw,28px);margin-bottom:6px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 clamp(16px,3vw,32px)}
+header.band{background:var(--band);color:var(--bandink);padding:32px 0 28px}
+header.band p{margin:10px 0 0;max-width:70ch;opacity:.88}
+header .sub{font-size:14px;opacity:.75;margin-top:4px}
+.hero{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:28px;padding:28px 0}
+@media(max-width:860px){.hero{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--card);border-radius:12px;padding:18px}
+label{display:block;font-size:14px;color:var(--mute);margin:12px 0 4px}
+input,select{font:16px Inter,system-ui,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:9px 10px;width:100%;min-height:44px}
+input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+input[type=range]{padding:0;border:0;background:none;accent-color:var(--acc)}
+.big{display:flex;align-items:baseline;gap:8px}
+.big input[type=number]{font-size:22px;font-weight:600;max-width:150px}
+.row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+button{font:500 14px Inter,system-ui,sans-serif;min-height:44px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+button.on{background:var(--acc);border-color:var(--acc);color:#fff}
+details.more{margin-top:14px;border-top:1px solid var(--line);padding-top:6px}
+details.more summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:500}
+.kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+@media(max-width:600px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.kpi{border-top:2px solid var(--line);padding-top:8px}
+.kpi .l{font-size:13px;color:var(--mute)}
+.kpi .v{font-size:clamp(22px,2.6vw,28px);font-weight:600;line-height:1.15;font-variant-numeric:tabular-nums}
+.kpi .d{font-size:13px;color:var(--mute)}
+.kpi.total{grid-column:span 3;border-top-color:var(--acc)}
+.kpi.total .v{font-family:Spectral,Georgia,serif;font-size:clamp(40px,6vw,60px);color:var(--acc)}
+@media(max-width:600px){.kpi.total{grid-column:span 2}}
+.chartbox{position:relative;height:300px;margin-top:10px}
+section{padding:26px 0;border-top:1px solid var(--line)}
+section p.note{color:var(--mute);font-size:14px;margin:0 0 8px}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px}
+@media(max-width:860px){.grid2{grid-template-columns:minmax(0,1fr)}}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:14px;color:var(--mute)}
+.sw{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px;margin-right:6px}
+.bars{display:grid;gap:14px;margin-top:12px}
+.bar .t{display:flex;justify-content:space-between;font-size:14px;margin-bottom:4px;gap:8px;flex-wrap:wrap}
+.bar .track{display:flex;gap:2px;height:30px}
+.bar .track span{display:block;height:100%}
+.bar .track span:first-child{border-radius:4px 0 0 4px}.bar .track span:last-child{border-radius:0 4px 4px 0}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th,td{padding:9px 10px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
+th{font-weight:500;color:var(--mute);font-size:14px}
+th:first-child,td:first-child{text-align:left}
+tr.hi td{background:color-mix(in srgb,var(--acc) 14%,transparent);font-weight:600}
+.ok{color:light-dark(#0a7a28,#4bd16b)}.bad{color:light-dark(#c62828,#ff7b7b)}
+footer{padding:24px 0 40px;color:var(--mute);font-size:14px}
+.copyrow{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:12px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+@media(max-width:600px){table{font-size:13px}}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap">
+<h1 id="headline">Paying extra each month pays the loan off years early</h1>
+<p class="sub">FHA 30-year · $278,000 balance · 2.5% fixed · $1,258.65 P&amp;I + $165 MIP · next payment Jan 1, 2027</p>
+</div></header>
+
+<main class="wrap">
+<div class="hero">
+  <form class="panel" id="f" autocomplete="off">
+    <label for="extra">Extra principal every month</label>
+    <div class="big"><span>$</span><input type="number" id="extra" min="0" max="2000" step="25" value="200"></div>
+    <input type="range" id="extraR" min="0" max="2000" step="25" value="200" aria-label="Extra monthly principal slider">
+    <div class="chips" id="chips"></div>
+
+    <label for="start">Extra payments start</label>
+    <input type="month" id="start" value="2027-01" min="2027-01">
+
+    <details class="more">
+      <summary>Lump sums &amp; yearly extras</summary>
+      <div class="row2">
+        <div><label for="lump">One-time lump sum</label><input type="number" id="lump" min="0" step="100" value="0"></div>
+        <div><label for="lumpD">Paid in</label><input type="month" id="lumpD" value="2027-04" min="2027-01"></div>
+      </div>
+      <div class="row2">
+        <div><label for="ann">Yearly extra (refund/bonus)</label><input type="number" id="ann" min="0" step="100" value="0"></div>
+        <div><label for="annM">Paid each</label><select id="annM"></select></div>
+      </div>
+    </details>
+
+    <details class="more">
+      <summary>Mortgage insurance (MIP)</summary>
+      <div class="row2">
+        <div><label for="mip">MIP per month</label><input type="number" id="mip" min="0" step="1" value="165"></div>
+        <div><label for="mipT">MIP lasts</label><select id="mipT"><option value="life">Life of loan</option><option value="end">Until a set date</option></select></div>
+      </div>
+      <label for="mipEnd">MIP ends (if set date)</label>
+      <input type="month" id="mipEnd" value="2032-11" min="2027-01">
+    </details>
+
+    <details class="more">
+      <summary>Loan details</summary>
+      <div class="row2">
+        <div><label for="bal">Balance</label><input type="number" id="bal" step="100" value="278000"></div>
+        <div><label for="rate">Rate %</label><input type="number" id="rate" step="0.01" value="2.5"></div>
+      </div>
+      <label for="pi">Monthly P&amp;I</label><input type="number" id="pi" step="0.01" value="1258.65">
+      <div class="copyrow"><button type="button" id="reset">Reset to my loan</button></div>
+    </details>
+  </form>
+
+  <div>
+    <div class="kpis" id="kpis"></div>
+    <div class="legend" style="margin-top:18px"><span><i class="sw" style="background:var(--s2)"></i>Baseline (no extra)</span><span><i class="sw" style="background:var(--s1)"></i>With your extra payments</span></div>
+    <div class="chartbox"><canvas id="cBal" aria-label="Remaining balance over time, baseline versus extra payments" role="img"></canvas></div>
+  </div>
+</div>
+
+<section class="grid2">
+  <div>
+    <h2>Cumulative cost: interest + MIP</h2>
+    <p class="note">Money that doesn't build equity. The gap at the end is your savings.</p>
+    <div class="chartbox"><canvas id="cCost" aria-label="Cumulative interest plus MIP over time" role="img"></canvas></div>
+  </div>
+  <div>
+    <h2>Where every dollar goes</h2>
+    <p class="note">Total paid from Jan 2027 to payoff. Principal is the same either way; you cut interest and MIP.</p>
+    <div class="legend"><span><i class="sw" style="background:var(--s1)"></i>Principal</span><span><i class="sw" style="background:var(--s2)"></i>Interest</span><span><i class="sw" style="background:var(--s3)"></i>MIP</span></div>
+    <div class="bars" id="bars"></div>
+  </div>
+</section>
+
+<section>
+  <h2>Scenario comparison</h2>
+  <p class="note">Monthly extra only, starting with your chosen start date (no lump sums). Your current slider row is highlighted.</p>
+  <div class="scroll"><table id="scen"><thead><tr><th>Extra / month</th><th>Payoff</th><th>Months saved</th><th>Interest saved</th><th>MIP saved</th><th>Total saved</th></tr></thead><tbody></tbody></table></div>
+</section>
+
+<section>
+  <details>
+    <summary style="cursor:pointer;min-height:44px;display:flex;align-items:center"><h2 style="margin:0">Yearly amortization schedule</h2></summary>
+    <div class="scroll"><table id="amort"><thead><tr><th>Year</th><th>Principal</th><th>Interest</th><th>MIP</th><th>Extra</th><th>Ending balance</th></tr></thead><tbody></tbody></table></div>
+  </details>
+  <div class="copyrow"><button type="button" id="copy">Copy monthly schedule (CSV)</button><span id="copyMsg" class="note" style="color:var(--mute);font-size:14px"></span></div>
+</section>
+
+<footer>
+  <div id="check"></div>
+  <p>Estimates. Assumes a fixed rate, payments on the 1st, and extra applied straight to principal. Real FHA MIP is recalculated yearly on the balance, so it slowly drops below the flat amount used here; MIP savings may be 10–15% high.</p>
+</footer>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const Y0=2027,M0=0; // first payment Jan 2027
+const fmt=n=>'$'+Math.round(n).toLocaleString('en-US');
+const lbl=k=>MON[(M0+k)%12]+' '+(Y0+Math.floor((M0+k)/12));
+const idx=v=>{if(!v)return 0;const[y,m]=v.split('-').map(Number);return (y-Y0)*12+(m-1)-M0};
+const span=m=>{const y=Math.floor(m/12),r=m%12;return (y?y+' yr ':'')+(r||!y?r+' mo':'')};
+const DEF={extra:200,start:'2027-01',lump:0,lumpD:'2027-04',ann:0,annM:'3',mip:165,mipT:'life',mipEnd:'2032-11',bal:278000,rate:2.5,pi:1258.65};
+const KEYS=Object.keys(DEF);
+$('annM').innerHTML=MON.map((m,i)=>`<option value="${i}">${m}</option>`).join('');
+const QUICK=[0,100,200,300,500,1000];
+$('chips').innerHTML=QUICK.map(v=>`<button type="button" data-v="${v}">$${v.toLocaleString()}</button>`).join('');
+
+function read(){const p={};for(const k of KEYS){const e=$(k);p[k]=e.type==='number'||e.type==='range'?(+e.value||0):e.value}return p}
+
+function sim(p,opt){
+  const r=p.rate/100/12,st=idx(p.start),ld=idx(p.lumpD),me=p.mipT==='end'?idx(p.mipEnd):1e9;
+  const x=opt?opt.extra:p.extra, lump=opt?(opt.nolump?0:p.lump):p.lump, ann=opt?(opt.nolump?0:p.ann):p.ann;
+  let b=p.bal,k=0,I=0,M=0;const rows=[];
+  if(p.pi<=b*r) return null;
+  while(b>0.005&&k<600){
+    const i=b*r,mip=k<me?p.mip:0;
+    let ex=0;
+    if(k>=st)ex+=x;
+    if(k===ld)ex+=lump;
+    if(k>=st&&(M0+k)%12===+p.annM)ex+=ann;
+    let pr=p.pi-i;if(pr>b)pr=b;
+    let e=Math.min(ex,b-pr);
+    b-=pr+e;I+=i;M+=mip;
+    rows.push({k,i,pr,e,mip,b,I,M});k++;
+  }
+  return {rows,n:rows.length,I,M};
+}
+
+let cB,cC;
+const probe=document.createElement('i');probe.style.display='none';document.body.appendChild(probe);
+function css(v){probe.style.color=`var(${v})`;return getComputedStyle(probe).color}
+function lineChart(el,ds){
+  const ink=css('--mute'),grid=css('--line');
+  return new Chart(el,{type:'line',data:{datasets:ds},options:{
+    responsive:true,maintainAspectRatio:false,animation:false,parsing:false,
+    interaction:{mode:'index',intersect:false},
+    plugins:{legend:{display:false},tooltip:{callbacks:{title:t=>lbl(t[0].parsed.x),label:c=>' '+c.dataset.label+': '+fmt(c.parsed.y)}}},
+    elements:{point:{radius:0,hoverRadius:5},line:{borderWidth:2}},
+    scales:{x:{type:'linear',max:Math.ceil(window.__maxN/12)*12,ticks:{color:ink,stepSize:12,maxRotation:0,autoSkip:true,autoSkipPadding:14,callback:v=>String(Y0+v/12)},grid:{display:false}},
+            y:{beginAtZero:true,ticks:{color:ink,callback:v=>'$'+(v/1000)+'k'},grid:{color:grid}}}}});
+}
+function draw(p,base,cur){
+  const s1=css('--s1'),s2=css('--s2');
+  const mk=(res,key)=>[{x:0,y:key==='b'?p.bal:0}].concat(res.rows.map(r=>({x:r.k+1,y:key==='b'?r.b:r.I+r.M})));
+  const ds=key=>[{label:'Baseline',data:mk(base,key),borderColor:s2,backgroundColor:s2},{label:'With extra',data:mk(cur,key),borderColor:s1,backgroundColor:s1}];
+  if(cB){cB.destroy();cC.destroy()}
+  cB=lineChart($('cBal'),ds('b'));cC=lineChart($('cCost'),ds('c'));
+}
+
+function render(){
+  const p=read();
+  try{localStorage.setItem('mortgage-dash',JSON.stringify(p))}catch(e){}
+  const base=sim(p,{extra:0,nolump:true}),cur=sim(p);
+  if(!base||!cur){$('headline').textContent='That payment doesn’t cover the monthly interest — check loan details';return}
+  const ms=base.n-cur.n,iS=base.I-cur.I,mS=base.M-cur.M,tot=iS+mS;
+  const end=lbl(cur.n-1),bend=lbl(base.n-1);
+  $('headline').textContent=tot>0.5?`Payoff in ${end} instead of ${bend}: you save ${fmt(tot)}`:`On schedule: paid off ${bend}`;
+  const firstMip=p.mipT==='end'&&idx(p.mipEnd)<=0?0:p.mip;
+  const K=[
+    ['total','Total saved (interest + MIP)',fmt(tot),`${fmt(iS)} interest + ${fmt(mS)} MIP`],
+    ['','New payoff date',end,`was ${bend}`],
+    ['','Time saved',ms?span(ms):'0 mo',`${cur.n} payments left`],
+    ['','Monthly outlay',fmt(p.pi+firstMip+(idx(p.start)<=0?p.extra:0)),`P&I + MIP + extra`],
+    ['','Interest saved',fmt(iS),`${base.I?Math.round(iS/base.I*100):0}% less than baseline`],
+    ['','MIP saved',fmt(mS),p.mipT==='life'?'life-of-loan MIP':'MIP ends '+lbl(idx(p.mipEnd))],
+    ['','Total interest',fmt(cur.I),`baseline ${fmt(base.I)}`],
+  ];
+  $('kpis').innerHTML=K.filter(k=>p.mip>0||k[1]!=='MIP saved').map(k=>`<div class="kpi ${k[0]}"><div class="l">${k[1]}</div><div class="v">${k[2]}</div><div class="d">${k[3]}</div></div>`).join('');
+  // bars
+  const totB=p.bal+base.I+base.M;
+  const bar=(name,res)=>{const t=p.bal+res.I+res.M;const w=v=>(v/totB*100).toFixed(2)+'%';
+    return `<div class="bar"><div class="t"><span>${name}</span><strong>${fmt(t)}</strong></div><div class="track" style="width:${(t/totB*100).toFixed(2)}%">
+    <span style="width:${(p.bal/t*100).toFixed(2)}%;background:var(--s1)" title="Principal ${fmt(p.bal)}"></span>
+    <span style="width:${(res.I/t*100).toFixed(2)}%;background:var(--s2)" title="Interest ${fmt(res.I)}"></span>
+    ${res.M>0?`<span style="width:${(res.M/t*100).toFixed(2)}%;background:var(--s3)" title="MIP ${fmt(res.M)}"></span>`:''}</div>
+    <div class="t" style="color:var(--mute);margin-top:4px"><span>Principal ${fmt(p.bal)} · Interest ${fmt(res.I)}${res.M>0?' · MIP '+fmt(res.M):''}</span></div></div>`};
+  $('bars').innerHTML=bar('Baseline',base)+bar('With your extra payments',cur);
+  // scenarios
+  const vals=[...new Set(QUICK.concat(p.extra))].sort((a,b)=>a-b);
+  $('scen').tBodies[0].innerHTML=vals.map(v=>{const s=sim(p,{extra:v,nolump:true});const m=base.n-s.n,i=base.I-s.I,mm=base.M-s.M;
+    return `<tr class="${v===p.extra?'hi':''}"><td>${fmt(v)}</td><td>${lbl(s.n-1)}</td><td>${m}</td><td>${fmt(i)}</td><td>${fmt(mm)}</td><td>${fmt(i+mm)}</td></tr>`}).join('');
+  // yearly
+  const yr={};for(const r of cur.rows){const y=Y0+Math.floor((M0+r.k)/12);const o=yr[y]||(yr[y]={p:0,i:0,m:0,e:0,b:0});o.p+=r.pr;o.i+=r.i;o.m+=r.mip;o.e+=r.e;o.b=r.b}
+  $('amort').tBodies[0].innerHTML=Object.entries(yr).map(([y,o])=>`<tr><td>${y}</td><td>${fmt(o.p)}</td><td>${fmt(o.i)}</td><td>${fmt(o.m)}</td><td>${fmt(o.e)}</td><td>${fmt(o.b)}</td></tr>`).join('');
+  for(const b of document.querySelectorAll('#chips button'))b.classList.toggle('on',+b.dataset.v===p.extra);
+  window.__cur=cur;window.__maxN=base.n;
+  if(window.Chart)draw(p,base,cur);
+}
+
+function check(){
+  const p=Object.assign({},DEF);
+  const T=[[0,297,null,null],[200,244,26970,'Apr 2047'],[500,192,52585,'Dec 2042']];
+  const b=sim(p,{extra:0,nolump:true});
+  const out=T.map(([x,n,tot,d])=>{const s=sim(p,{extra:x,nolump:true});const t=b.I-s.I+b.M-s.M;
+    const ok=Math.abs(s.n-n)<=1&&(tot===null?Math.abs(s.I-94825)<=300:Math.abs(t-tot)<=300);return ok});
+  const all=out.every(Boolean);
+  $('check').innerHTML=`<p class="${all?'ok':'bad'}">${all?'✔ Math check passed':'✖ Math check failed'}: $0, $200 and $500 extra match the reference payoff months and savings for the original loan (within 1 month / $300).</p>`;
+}
+
+function setExtra(v){v=Math.max(0,Math.min(5000,+v||0));$('extra').value=v;$('extraR').value=Math.min(2000,v);render()}
+$('extraR').addEventListener('input',e=>setExtra(e.target.value));
+$('extra').addEventListener('input',e=>{$('extraR').value=Math.min(2000,+e.target.value||0);render()});
+$('chips').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setExtra(b.dataset.v)});
+$('f').addEventListener('input',e=>{if(e.target.id!=='extra'&&e.target.id!=='extraR')render()});
+$('f').addEventListener('submit',e=>e.preventDefault());
+$('reset').addEventListener('click',()=>{for(const k of KEYS)$(k).value=DEF[k];$('extraR').value=DEF.extra;render()});
+$('copy').addEventListener('click',async()=>{
+  const c=window.__cur;if(!c)return;
+  const csv='Month,Interest,Principal,Extra,MIP,Balance\n'+c.rows.map(r=>[lbl(r.k),r.i.toFixed(2),r.pr.toFixed(2),r.e.toFixed(2),r.mip.toFixed(2),r.b.toFixed(2)].join(',')).join('\n');
+  try{await navigator.clipboard.writeText(csv);$('copyMsg').textContent='Copied '+c.n+' rows. Paste into Excel or Sheets.'}catch(e){$('copyMsg').textContent='Copy was blocked by the browser.'}
+});
+try{const s=JSON.parse(localStorage.getItem('mortgage-dash')||'null');if(s)for(const k of KEYS)if(s[k]!==undefined)$(k).value=s[k];$('extraR').value=Math.min(2000,+$('extra').value||0)}catch(e){}
+new MutationObserver(render).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+const mq=matchMedia('(prefers-color-scheme: dark)');mq.addEventListener&&mq.addEventListener('change',render);
+check();render();
+}
+</script>
+</body>
+</html>
